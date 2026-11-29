@@ -388,9 +388,13 @@ function normalizePhoneBR(raw) {
   return digits;
 }
 function maskPhonePB(phone) {
-  const p = String(phone || '').replace(/\D/g, '');
-  if (p.length < 4) return '***';
-  return '(' + p.slice(0, -6).slice(-2) + ') ****-' + p.slice(-4);
+  // Contava o DDD de tras pra frente supondo numero de 8 digitos, entao em
+  // celular de 9 ele pegava dois digitos do meio: 53991273849 virava "(91)".
+  // Normaliza primeiro (55 + DDD + numero) e le o DDD por posicao fixa.
+  const p = normalizePhoneBR(phone);
+  if (p.length < 6) return '***';
+  const ddd = p.length >= 12 ? p.slice(2, 4) : p.slice(0, 2);
+  return '(' + ddd + ') ****-' + p.slice(-4);
 }
 function hasWhatsappConfigured() { return !!(EVOLUTION_API_URL && EVOLUTION_API_KEY && EVOLUTION_INSTANCE); }
 function userHasWhatsapp(user) { return !!(user && user.telefone && normalizePhoneBR(user.telefone).length >= 12); }
