@@ -74,6 +74,11 @@ async function sendViaBrevo(to, subject, html) {
     return false;
   } catch (e) { console.error('[mail] Brevo erro:', e.message); return false; }
 }
+// O logo vinha de www.mealtime.com.br/mealtime/logo-avatar-192.png, caminho que
+// hoje devolve a pagina do Prefiro Delivery (HTTP 200, mas HTML) — quebrava na
+// tela de login e dentro dos emails. Passa a sair do proprio Painel.
+const LOGO_URL = (process.env.APP_BASE_URL || 'https://painel.mealtime.com.br')
+  .replace(/\/$/, '') + '/icons/apple-touch-icon.png';
 const RECOVER_EMAIL = process.env.RECOVER_EMAIL || 'comercial@mealtime.com.br';
 
 // ── BI Bling config ──
@@ -429,7 +434,7 @@ async function send2faEmail(email, code) {
   const html = `
       <div style="font-family:Inter,Arial,sans-serif;max-width:460px;margin:0 auto;padding:32px;background:#141518;color:#f0f0f0;border-radius:12px;">
         <div style="text-align:center;margin-bottom:24px;">
-          <img src="https://www.mealtime.com.br/mealtime/logo-avatar-192.png" width="48" height="48" style="border-radius:12px;">
+          <img src="${LOGO_URL}" width="48" height="48" style="border-radius:12px;">
           <h2 style="margin:12px 0 4px;color:#f0f0f0;font-size:18px;">Meal Time — Painel Geral</h2>
           <p style="color:#888;font-size:13px;margin:0;">Verificação em duas etapas</p>
         </div>
@@ -455,7 +460,7 @@ async function sendRecoveryEmail(email, resetCode) {
   const html = `
       <div style="font-family:Inter,Arial,sans-serif;max-width:460px;margin:0 auto;padding:32px;background:#141518;color:#f0f0f0;border-radius:12px;">
         <div style="text-align:center;margin-bottom:24px;">
-          <img src="https://www.mealtime.com.br/mealtime/logo-avatar-192.png" width="48" height="48" style="border-radius:12px;">
+          <img src="${LOGO_URL}" width="48" height="48" style="border-radius:12px;">
           <h2 style="margin:12px 0 4px;color:#f0f0f0;font-size:18px;">Meal Time — Painel Geral</h2>
           <p style="color:#888;font-size:13px;margin:0;">Recuperação de senha</p>
         </div>
