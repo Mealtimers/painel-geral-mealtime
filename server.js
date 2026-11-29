@@ -36,7 +36,33 @@ function resolveBrevoKey() {
 const BREVO_API_KEY = resolveBrevoKey();
 const BREVO_SENDER_EMAIL = process.env.BREVO_SENDER_EMAIL || 'comercial@mealtime.com.br';
 const BREVO_SENDER_NAME = process.env.BREVO_SENDER_NAME || 'Meal Time';
+// O Brevo responde 2xx mesmo com a cota zerada e descarta o email depois, sem
+// avisar ninguem. Sem olhar o saldo, o envio "da certo" e nada chega — foi o que
+// travou o login do Painel em 29/11/2026. Saldo desconhecido nao bloqueia.
+let _brevoSaldo = { restante: null, em: 0 };
+async function brevoSaldoRestante() {
+  if (Date.now() - _brevoSaldo.em < 5 * 60 * 1000) return _brevoSaldo.restante;
+  try {
+    const resp = await fetch('https://api.brevo.com/v3/account', {
+      headers: { 'api-key': BREVO_API_KEY, 'accept': 'application/json' },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!resp.ok) return null;
+    const data = await resp.json();
+    // Cuidado: o SMS tambem vem como 'sendLimit' na mesma lista (e com saldo!).
+    // Pegar o primeiro faria o email passar por cheio com credito que e de SMS.
+    const plano = (data.plan || []).find(p => p.creditsType === 'sendLimit' && p.type !== 'sms');
+    const restante = plano && plano.credits != null ? Number(plano.credits) : null;
+    _brevoSaldo = { restante, em: Date.now() };
+    return restante;
+  } catch { return null; }
+}
+
 async function sendViaBrevo(to, subject, html) {
+  if (await brevoSaldoRestante() === 0) {
+    console.error('[mail] Brevo com cota zerada — nao adianta enviar, caindo pro SMTP');
+    return false;
+  }
   try {
     const resp = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
@@ -1174,13 +1200,22 @@ const server = http.createServer(async (req, res) => {
       } else {
         const email = user.email || RECOVER_EMAIL;
         dest = maskEmailPB(email);
-        await send2faEmail(email, code);
+        // send2faEmail devolve false quando nao conseguiu enviar. Ignorar isso
+        // fazia a tela dizer "codigo enviado" com o email parado no caminho.
+        if (!(await send2faEmail(email, code))) throw new Error('nenhum caminho de email funcionou');
         console.log(`[2fa] email enviado para ${dest} (user ${user.usuario})`);
       }
     } catch (e) {
       console.error(`[2fa] erro envio ${channel}:`, e.message);
-      // Não vaza erro pro usuário — só sinaliza falha genérica.
-      return jsonRes(res, 500, { error: `Falha ao enviar código por ${channel === 'whatsapp' ? 'WhatsApp' : 'email'}.` });
+      // Não vaza o motivo tecnico, mas diz a saida que existe: ficar preso numa
+      // tela que afirma ter enviado e pior do que ver a falha.
+      const alternativa = channel === 'email' && canWpp
+        ? ' Tente receber por WhatsApp.'
+        : (channel === 'whatsapp' && canEmail ? ' Tente receber por email.' : '');
+      return jsonRes(res, 500, {
+        error: `Não consegui enviar o código por ${channel === 'whatsapp' ? 'WhatsApp' : 'email'}.${alternativa}`,
+        hasEmail: canEmail, hasWhatsapp: canWpp,
+      });
     }
     return jsonRes(res, 200, {
       ok: true, twofa: true, pending, channel, dest,
@@ -1210,12 +1245,15 @@ const server = http.createServer(async (req, res) => {
         const email = user.email || RECOVER_EMAIL;
         if (!email) return jsonRes(res, 400, { error: 'Email não cadastrado.' });
         dest = maskEmailPB(email);
-        await send2faEmail(email, code);
+        if (!(await send2faEmail(email, code))) throw new Error('nenhum caminho de email funcionou');
       }
       console.log(`[2fa] reenvio via ${channel} para ${dest} (user ${user.usuario})`);
     } catch (e) {
       console.error(`[2fa] erro reenvio ${channel}:`, e.message);
-      return jsonRes(res, 500, { error: `Falha ao enviar código por ${channel === 'whatsapp' ? 'WhatsApp' : 'email'}.` });
+      return jsonRes(res, 500, {
+        error: `Não consegui enviar o código por ${channel === 'whatsapp' ? 'WhatsApp' : 'email'}.`,
+        hasEmail: !!(user.email || RECOVER_EMAIL), hasWhatsapp: canSendWhatsapp2fa(user),
+      });
     }
     return jsonRes(res, 200, { ok: true, channel, dest });
   }
