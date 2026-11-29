@@ -1289,8 +1289,11 @@ const server = http.createServer(async (req, res) => {
         resetTokens.set(code, { userId: user.id, expiresAt: Date.now() + 15 * 60 * 1000 });
         for (const [k, v] of resetTokens) { if (Date.now() > v.expiresAt) resetTokens.delete(k); }
         try {
-          await sendRecoveryEmail(email, code);
-          console.log(`[Auth] Código enviado para ${email}`);
+          // A resposta pro usuario e generica de proposito (nao entrega quais
+          // emails existem), mas o LOG tem que dizer a verdade: era por ele que
+          // se diagnosticava, e ele afirmava "enviado" com o email parado.
+          if (await sendRecoveryEmail(email, code)) console.log(`[Auth] Código enviado para ${email}`);
+          else console.error(`[Auth] Código NAO enviado para ${email} — nenhum caminho de email funcionou`);
         } catch (err) { console.error('[Auth] Erro email:', err.message); }
       }
     }
