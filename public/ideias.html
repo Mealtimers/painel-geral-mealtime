@@ -125,6 +125,21 @@
     .molde a { color: var(--text-primary); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border-hover); }
     .molde a:hover { text-decoration-color: var(--mt-red); }
 
+    .orig-cab {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: transparent; border: none; padding: 0; cursor: pointer; font-family: inherit; color: inherit;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .orig-cab .rot { margin-bottom: 0; color: var(--text-secondary); }
+    .orig-cab .seta { float: none; margin: 0; }
+    .orig.aberta .orig-cab .seta { transform: rotate(180deg); }
+    .orig-corpo { display: none; margin-top: 12px; }
+    .orig.aberta .orig-corpo { display: block; }
+    .peca { padding: 11px 13px; border-radius: var(--r-sm); background: rgba(255,255,255,.025); border: 1px solid rgba(255,255,255,.05); margin-bottom: 8px; }
+    .peca .txt, .peca li, .peca .lin { font-size: .76rem; line-height: 1.6; color: var(--text-secondary); overflow-wrap: anywhere; }
+    .peca .lin { margin-bottom: 6px; }
+    .peca .lin b { color: var(--text-primary); font-weight: 700; margin-right: 6px; }
+    .peca ol { padding-left: 1.3em; }
     .pe { margin-top: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .b {
       font-family: inherit; font-size: .7rem; font-weight: 700; cursor: pointer;
@@ -184,11 +199,12 @@ var PARTES = [
   { re: /^CENAS\s*:/i, rot: 'Cenas', tipo: 'cenas' },
   { re: /^FALA\s*:/i, rot: 'Fala', tipo: 'texto' },
   { re: /^TEXTO NA TELA\s*:/i, rot: 'Texto na tela', tipo: 'fitas' },
+  { re: /^EDI[ÇC][ÃA]O\s*:/i, rot: 'Como gravar e cortar', tipo: 'texto' },
   { re: /^CTA\s*:/i, rot: 'Chamada final', tipo: 'texto' },
   { re: /^LEGENDA\s*:/i, rot: 'Legenda', tipo: 'texto' },
   { re: /^POR QUE ESTE MOLDE\s*:/i, rot: 'Por que este molde', tipo: 'texto' }
 ];
-var S = { ideias: [], aba: 'Nova', abertas: {} };
+var S = { ideias: [], aba: 'Nova', abertas: {}, origAbertas: {} };
 
 function getToken() { return localStorage.getItem('painel_token') || ''; }
 function sair() {
@@ -274,6 +290,31 @@ function htmlIdeia(i) {
     if (link) h += '<div class="txt" style="margin-top:8px"><a href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">Ver o vídeo de referência</a></div>';
     h += '</div></div>';
   }
+  // As peças do vídeo de referência: gancho, arco, ritmo da fala e edição.
+  // Ficam fechadas: o roteiro nosso é a leitura principal, isto é a consulta.
+  var pecas = [];
+  if (m.gancho_texto || m.gancho_tipo) pecas.push({ rot: 'Gancho' + (m.gancho_tipo ? ' (' + m.gancho_tipo + ')' : ''), txt: m.gancho_texto ? '"' + m.gancho_texto + '"' : '', tipo: 'texto' });
+  if (m.arco) pecas.push({ rot: 'Arco, batida por batida', txt: m.arco, tipo: 'cenas' });
+  if (m.ritmo) pecas.push({ rot: 'Ritmo da fala', txt: m.ritmo, tipo: 'texto' });
+  if (m.edicao) pecas.push({ rot: 'Edição', txt: m.edicao, tipo: 'linhas' });
+  if (m.cta_tipo) pecas.push({ rot: 'Jeito do fecho', txt: m.cta_tipo, tipo: 'texto' });
+  if (pecas.length) {
+    h += '<div class="parte orig' + (S.origAbertas[i.id] ? ' aberta' : '') + '">';
+    h += '<button class="orig-cab" type="button" data-acao="orig"><span class="rot">O vídeo de referência por dentro</span><span class="seta">&#9662;</span></button>';
+    h += '<div class="orig-corpo">' + pecas.map(function (p) {
+      var corpo;
+      if (p.tipo === 'linhas') {
+        corpo = p.txt.split('\n').map(function (l) {
+          var k = l.match(/^([A-ZÀ-Ý ]{3,30}):\s*(.*)$/);
+          return k ? '<div class="lin"><b>' + esc(k[1].charAt(0) + k[1].slice(1).toLowerCase()) + '</b>' + esc(k[2]) + '</div>' : (l.trim() ? '<div class="lin">' + esc(l) + '</div>' : '');
+        }).join('');
+      } else if (p.tipo === 'cenas') {
+        var itens = p.txt.split(/\s*(?:^|\s)\d+\)\s+/).map(function (x) { return x.trim(); }).filter(Boolean);
+        corpo = itens.length > 1 ? '<ol>' + itens.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ol>' : '<div class="txt">' + esc(p.txt) + '</div>';
+      } else { corpo = '<div class="txt">' + esc(p.txt) + '</div>'; }
+      return '<div class="peca"><span class="rot">' + esc(p.rot) + '</span>' + corpo + '</div>';
+    }).join('') + '</div></div>';
+  }
   h += '<div class="pe"><button class="b" type="button" data-acao="copiar">Copiar roteiro</button><span class="esp"></span>';
   if (i.status === 'Nova') {
     h += '<button class="b no" type="button" data-acao="status" data-status="Descartada">Descartar</button>';
@@ -331,6 +372,10 @@ document.getElementById('lista').addEventListener('click', function (ev) {
   if (b.dataset.acao === 'abrir') {
     if (S.abertas[id]) delete S.abertas[id]; else S.abertas[id] = true;
     S.abertas._mexeu = true; card.classList.toggle('aberta'); return;
+  }
+  if (b.dataset.acao === 'orig') {
+    if (S.origAbertas[id]) delete S.origAbertas[id]; else S.origAbertas[id] = true;
+    b.closest('.orig').classList.toggle('aberta'); return;
   }
   if (b.dataset.acao === 'copiar') { copiar(ideia.titulo + '\n\n' + ideia.roteiro, b); return; }
   if (b.dataset.acao === 'status') {
