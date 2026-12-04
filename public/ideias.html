@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Meal Time | Ideias</title>
+  <link rel="icon" href="/icons/apple-touch-icon.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#BC2026">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --mt-red: #BC2026;
+      --mt-red-soft: rgba(188,32,38,0.10);
+      --mt-green: #5CB85C;
+      --mt-dark: #0c0d0f;
+      --border: rgba(255,255,255,0.06);
+      --border-hover: rgba(255,255,255,0.12);
+      --text-primary: #f0f0f0;
+      --text-secondary: rgba(255,255,255,0.58);
+      --text-tertiary: rgba(255,255,255,0.34);
+      --amber: #f5b942;
+      --r: 12px;
+      --r-sm: 8px;
+    }
+
+    html, body {
+      min-height: 100%;
+      font-family: "Inter", system-ui, sans-serif;
+      color: var(--text-primary);
+      background:
+        radial-gradient(ellipse 50% 35% at 50% -5%, rgba(188,32,38,0.06), transparent),
+        var(--mt-dark);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap { max-width: 820px; margin: 0 auto; padding: 28px 24px 60px; }
+
+    /* Cabeçalho */
+    .top { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
+    .voltar, .btn {
+      display: inline-flex; align-items: center; gap: 7px; text-decoration: none; cursor: pointer;
+      font-family: inherit; font-size: .7rem; font-weight: 600; color: var(--text-tertiary);
+      border: 1px solid var(--border); background: rgba(255,255,255,0.03);
+      padding: 7px 12px; border-radius: 20px; transition: all .2s; white-space: nowrap;
+    }
+    .voltar:hover, .btn:hover { color: var(--text-primary); border-color: var(--border-hover); }
+    .cab { flex: 1 1 260px; min-width: 0; }
+    .titulo { font-size: 1.5rem; font-weight: 800; letter-spacing: -.01em; }
+    .sub { font-size: .76rem; color: var(--text-secondary); margin-top: 4px; line-height: 1.5; }
+    .btn .live { width: 6px; height: 6px; border-radius: 50%; background: var(--mt-green); }
+    .btn.busy .live { background: var(--amber); }
+
+    /* Abas */
+    .abas { display: flex; gap: 6px; margin-bottom: 20px; border-bottom: 1px solid var(--border); overflow-x: auto; }
+    .aba {
+      font-family: inherit; font-size: .74rem; font-weight: 700; cursor: pointer;
+      background: transparent; border: none; border-bottom: 2px solid transparent;
+      color: var(--text-tertiary); padding: 9px 13px; transition: color .18s, border-color .18s;
+      display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .aba:hover { color: var(--text-secondary); }
+    .aba.on { color: var(--text-primary); border-bottom-color: var(--mt-red); }
+    .aba span {
+      font-size: .62rem; font-weight: 800; padding: 1px 7px; border-radius: 20px;
+      background: rgba(255,255,255,.07); color: var(--text-secondary); font-variant-numeric: tabular-nums;
+    }
+    .aba.on span { background: var(--mt-red-soft); color: #ff8585; }
+
+    /* Ideia */
+    .lista { display: flex; flex-direction: column; gap: 12px; }
+    .ideia {
+      background: linear-gradient(180deg, rgba(255,255,255,0.035), rgba(255,255,255,0.012));
+      border: 1px solid var(--border); border-radius: var(--r); overflow: hidden;
+    }
+    .ideia-cab {
+      width: 100%; text-align: left; font-family: inherit; color: inherit; cursor: pointer;
+      background: transparent; border: none; padding: 16px 18px; display: block;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .linha { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .tag {
+      font-size: .58rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em;
+      padding: 3px 8px; border-radius: 5px; white-space: nowrap;
+      background: rgba(255,255,255,.06); color: var(--text-secondary);
+    }
+    .tag.forca { background: rgba(245,185,66,.14); color: var(--amber); }
+    .quando { margin-left: auto; font-size: .62rem; color: var(--text-tertiary); white-space: nowrap; }
+    .ideia-titulo { font-size: .98rem; font-weight: 800; line-height: 1.4; overflow-wrap: anywhere; }
+    .ideia-ref { font-size: .7rem; color: var(--text-secondary); margin-top: 6px; line-height: 1.5; overflow-wrap: anywhere; }
+    .seta { float: right; margin-left: 10px; color: var(--text-tertiary); font-size: .8rem; transition: transform .2s; }
+    .ideia.aberta .seta { transform: rotate(180deg); }
+
+    .corpo { display: none; padding: 0 18px 18px; }
+    .ideia.aberta .corpo { display: block; }
+
+    .parte { padding: 12px 0; border-top: 1px solid var(--border); }
+    .rot {
+      font-size: .58rem; font-weight: 800; text-transform: uppercase; letter-spacing: .07em;
+      color: var(--text-tertiary); margin-bottom: 6px; display: block;
+    }
+    .txt { font-size: .8rem; line-height: 1.65; color: var(--text-primary); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .parte.gancho .txt { font-size: .92rem; font-weight: 700; line-height: 1.5; }
+    .parte.gancho .rot { color: #ff8585; }
+    .parte ol { margin: 0; padding-left: 1.3em; }
+    .parte li { font-size: .8rem; line-height: 1.6; color: var(--text-primary); margin-bottom: 4px; overflow-wrap: anywhere; }
+    .fitas { display: flex; flex-wrap: wrap; gap: 6px; }
+    .fita {
+      font-size: .72rem; font-weight: 600; padding: 5px 10px; border-radius: 6px;
+      background: rgba(255,255,255,.05); border: 1px solid var(--border); overflow-wrap: anywhere;
+    }
+
+    .molde {
+      margin-top: 4px; padding: 12px 14px; border-radius: var(--r-sm);
+      background: rgba(255,255,255,.025); border: 1px solid rgba(255,255,255,.05);
+    }
+    .molde .txt { font-size: .74rem; color: var(--text-secondary); }
+    .molde .txt.forte { color: var(--text-primary); }
+    .molde .res { margin-top: 8px; color: #7ee08a; }
+    .molde a { color: var(--text-primary); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border-hover); }
+    .molde a:hover { text-decoration-color: var(--mt-red); }
+
+    .pe { margin-top: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .b {
+      font-family: inherit; font-size: .7rem; font-weight: 700; cursor: pointer;
+      padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); transition: all .18s;
+      background: transparent; color: var(--text-secondary); -webkit-tap-highlight-color: transparent;
+    }
+    .b:hover { color: var(--text-primary); border-color: var(--border-hover); }
+    .b.ok { background: rgba(92,184,92,.14); color: #7ee08a; border-color: rgba(92,184,92,.3); }
+    .b.ok:hover { background: rgba(92,184,92,.24); }
+    .b.no:hover { color: #ff8585; border-color: rgba(188,32,38,.4); }
+    .b:disabled { opacity: .45; cursor: wait; }
+    .pe .esp { flex: 1 1 auto; }
+
+    .vazio, .erro {
+      padding: 26px 20px; text-align: center; font-size: .78rem; line-height: 1.6;
+      color: var(--text-secondary); border: 1px dashed var(--border); border-radius: var(--r);
+    }
+    .erro { color: #ffb3b3; border-color: rgba(188,32,38,.3); }
+
+    @media (max-width: 560px) {
+      .wrap { padding: 20px 14px 50px; }
+      .titulo { font-size: 1.25rem; }
+      .aba { padding: 9px 8px; font-size: .7rem; gap: 5px; }
+      .ideia-cab { padding: 14px 14px; }
+      .corpo { padding: 0 14px 16px; }
+      .quando { margin-left: 0; flex-basis: 100%; }
+      .pe .b { flex: 1 1 auto; text-align: center; }
+      .pe .esp { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <a class="voltar" href="/">&larr; Painel</a>
+    <div class="cab">
+      <div class="titulo">Ideias</div>
+      <div class="sub">Toda madrugada o Espião olha os perfis que a gente acompanha e entrega no máximo uma ideia, já com roteiro nosso. Dia sem nada bom termina sem ideia.</div>
+    </div>
+    <button class="btn" id="btnAtualizar" type="button"><i class="live"></i>Atualizar</button>
+  </div>
+
+  <div class="abas" id="abas"></div>
+  <div class="lista" id="lista"></div>
+
+</div>
+
+<script>
+var ABAS = [
+  { id: 'Nova', nome: 'Para decidir', vazio: 'Nada pra decidir agora. A próxima rodada do Espião é às 5h30.' },
+  { id: 'Aprovada', nome: 'Aprovadas', vazio: 'Nenhuma ideia aprovada ainda.' },
+  { id: 'Descartada', nome: 'Descartadas', vazio: 'Nenhuma ideia descartada.' }
+];
+var PARTES = [
+  { re: /^GANCHO[^:\n]*:/i, rot: 'Gancho', tipo: 'gancho' },
+  { re: /^CENAS\s*:/i, rot: 'Cenas', tipo: 'cenas' },
+  { re: /^FALA\s*:/i, rot: 'Fala', tipo: 'texto' },
+  { re: /^TEXTO NA TELA\s*:/i, rot: 'Texto na tela', tipo: 'fitas' },
+  { re: /^CTA\s*:/i, rot: 'Chamada final', tipo: 'texto' },
+  { re: /^LEGENDA\s*:/i, rot: 'Legenda', tipo: 'texto' },
+  { re: /^POR QUE ESTE MOLDE\s*:/i, rot: 'Por que este molde', tipo: 'texto' }
+];
+var S = { ideias: [], aba: 'Nova', abertas: {} };
+
+function getToken() { return localStorage.getItem('painel_token') || ''; }
+function sair() {
+  localStorage.removeItem('painel_token');
+  document.cookie = 'painel_token=; path=/; max-age=0';
+  window.location.href = '/login';
+}
+function chamar(url, corpo) {
+  var op = { headers: { 'Authorization': 'Bearer ' + getToken() } };
+  if (corpo) { op.method = 'POST'; op.headers['Content-Type'] = 'application/json'; op.body = JSON.stringify(corpo); }
+  return fetch(url, op).then(function (r) {
+    if (r.status === 401) { sair(); throw new Error('Sessão expirada'); }
+    return r.json().then(function (j) {
+      if (!r.ok) throw new Error(j.error || 'Não deu certo. Tente de novo.');
+      return j;
+    });
+  });
+}
+function esc(t) {
+  return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function quando(iso) {
+  var d = new Date(iso); if (isNaN(d)) return '';
+  var hoje = new Date(); var dia = function (x) { return x.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }); };
+  if (dia(d) === dia(hoje)) return 'hoje';
+  var ontem = new Date(hoje.getTime() - 86400000);
+  if (dia(d) === dia(ontem)) return 'ontem';
+  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' });
+}
+function linkSeguro(u) { return /^https:\/\/(www\.)?instagram\.com\//i.test(String(u || '')) ? String(u) : ''; }
+
+// O roteiro chega como texto com rótulos (GANCHO, CENAS, FALA...). Se vier fora
+// desse formato, aparece inteiro num bloco só: nada some.
+function partir(roteiro) {
+  var linhas = String(roteiro || '').split('\n'), partes = [], atual = null;
+  linhas.forEach(function (l) {
+    var def = null, i;
+    for (i = 0; i < PARTES.length; i++) { if (PARTES[i].re.test(l.trim())) { def = PARTES[i]; break; } }
+    if (def) {
+      atual = { rot: def.rot, tipo: def.tipo, txt: l.trim().replace(def.re, '').trim() };
+      partes.push(atual);
+    } else if (atual) { atual.txt += '\n' + l; }
+    else if (l.trim()) { atual = { rot: 'Roteiro', tipo: 'texto', txt: l }; partes.push(atual); }
+  });
+  return partes;
+}
+function htmlParte(p) {
+  var corpo;
+  if (p.tipo === 'cenas') {
+    var cenas = p.txt.split(/\s*(?:^|\s)\d+\)\s+/).map(function (x) { return x.trim(); }).filter(Boolean);
+    corpo = cenas.length > 1 ? '<ol>' + cenas.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ol>'
+      : '<div class="txt">' + esc(p.txt) + '</div>';
+  } else if (p.tipo === 'fitas') {
+    var fitas = p.txt.split(/\s+\/\s+/).map(function (x) { return x.trim().replace(/^["“]|["”]$/g, ''); }).filter(Boolean);
+    corpo = fitas.length > 1 ? '<div class="fitas">' + fitas.map(function (f) { return '<span class="fita">' + esc(f) + '</span>'; }).join('') + '</div>'
+      : '<div class="txt">' + esc(p.txt) + '</div>';
+  } else { corpo = '<div class="txt">' + esc(p.txt.trim()) + '</div>'; }
+  return '<div class="parte' + (p.tipo === 'gancho' ? ' gancho' : '') + '"><span class="rot">' + esc(p.rot) + '</span>' + corpo + '</div>';
+}
+
+function htmlIdeia(i) {
+  var m = i.molde || {}, link = linkSeguro(m.origem_url);
+  var ref = m.nome ? 'Molde: ' + esc(m.nome) + (m.origem_perfil ? ' · referência @' + esc(m.origem_perfil) : '') : '';
+  var h = '<div class="ideia' + (S.abertas[i.id] ? ' aberta' : '') + '" data-id="' + i.id + '">';
+  h += '<button class="ideia-cab" type="button" data-acao="abrir"><span class="seta">&#9662;</span>';
+  h += '<div class="linha"><span class="tag forca">' + esc(i.formato || 'Reels') + '</span>' + (i.tag ? '<span class="tag">' + esc(i.tag) + '</span>' : '') +
+       (i.virou_conteudo ? '<span class="tag">já no pipeline</span>' : '') + '<span class="quando">' + esc(quando(i.criada_em)) + '</span></div>';
+  h += '<div class="ideia-titulo">' + esc(i.titulo) + '</div>';
+  if (ref) h += '<div class="ideia-ref">' + ref + '</div>';
+  h += '</button><div class="corpo">';
+  // "Por que este molde" do roteiro e a hipótese do molde falam da mesma coisa:
+  // viram um bloco só, no fim, junto do link da referência.
+  var partes = partir(i.roteiro), porQue = '';
+  partes = partes.filter(function (p) { if (p.rot === 'Por que este molde') { porQue = p.txt.trim(); return false; } return true; });
+  h += partes.map(htmlParte).join('');
+  if (porQue || m.por_que_funciona || m.resultado || link) {
+    h += '<div class="parte"><span class="rot">Por que este molde</span><div class="molde">';
+    if (porQue) h += '<div class="txt forte">' + esc(porQue) + '</div>';
+    if (m.por_que_funciona) h += '<div class="txt"' + (porQue ? ' style="margin-top:8px"' : '') + '>' + esc(m.por_que_funciona) + '</div>';
+    if (m.resultado) h += '<div class="txt res">Resultado medido: ' + esc(m.resultado) + '</div>';
+    if (link) h += '<div class="txt" style="margin-top:8px"><a href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">Ver o vídeo de referência</a></div>';
+    h += '</div></div>';
+  }
+  h += '<div class="pe"><button class="b" type="button" data-acao="copiar">Copiar roteiro</button><span class="esp"></span>';
+  if (i.status === 'Nova') {
+    h += '<button class="b no" type="button" data-acao="status" data-status="Descartada">Descartar</button>';
+    h += '<button class="b ok" type="button" data-acao="status" data-status="Aprovada">Aprovar</button>';
+  } else {
+    h += '<button class="b" type="button" data-acao="status" data-status="Nova">Voltar pra decidir</button>';
+  }
+  h += '</div></div></div>';
+  return h;
+}
+
+function desenhar() {
+  var conta = {}; ABAS.forEach(function (a) { conta[a.id] = 0; });
+  S.ideias.forEach(function (i) { if (conta[i.status] != null) conta[i.status]++; });
+  document.getElementById('abas').innerHTML = ABAS.map(function (a) {
+    return '<button class="aba' + (S.aba === a.id ? ' on' : '') + '" type="button" data-aba="' + a.id + '">' + a.nome + '<span>' + conta[a.id] + '</span></button>';
+  }).join('');
+  var aba = ABAS.filter(function (a) { return a.id === S.aba; })[0];
+  var itens = S.ideias.filter(function (i) { return i.status === S.aba; });
+  // A mais nova de "Para decidir" já vem aberta: é o que ele veio ler.
+  if (S.aba === 'Nova' && itens.length && !Object.keys(S.abertas).length) S.abertas[itens[0].id] = true;
+  document.getElementById('lista').innerHTML = itens.length ? itens.map(htmlIdeia).join('') : '<div class="vazio">' + aba.vazio + '</div>';
+}
+
+function carregar() {
+  var btn = document.getElementById('btnAtualizar'); btn.classList.add('busy');
+  return chamar('/api/ideias').then(function (d) {
+    S.ideias = d.ideias || []; desenhar();
+  }).catch(function (e) {
+    document.getElementById('abas').innerHTML = '';
+    document.getElementById('lista').innerHTML = '<div class="erro">' + esc(e.message || 'Não consegui ler as ideias agora.') + '</div>';
+  }).then(function () { btn.classList.remove('busy'); });
+}
+
+function copiar(texto, botao) {
+  var feito = function () { var t = botao.textContent; botao.textContent = 'Copiado'; setTimeout(function () { botao.textContent = t; }, 1600); };
+  if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(texto).then(feito, function () { reserva(); }); }
+  else reserva();
+  function reserva() {
+    var ta = document.createElement('textarea'); ta.value = texto; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); feito(); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+}
+
+document.getElementById('abas').addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-aba]'); if (!b) return;
+  S.aba = b.dataset.aba; desenhar();
+});
+document.getElementById('lista').addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-acao]'); if (!b) return;
+  var card = b.closest('.ideia'), id = Number(card.dataset.id);
+  var ideia = S.ideias.filter(function (i) { return i.id === id; })[0]; if (!ideia) return;
+  if (b.dataset.acao === 'abrir') {
+    if (S.abertas[id]) delete S.abertas[id]; else S.abertas[id] = true;
+    S.abertas._mexeu = true; card.classList.toggle('aberta'); return;
+  }
+  if (b.dataset.acao === 'copiar') { copiar(ideia.titulo + '\n\n' + ideia.roteiro, b); return; }
+  if (b.dataset.acao === 'status') {
+    var botoes = card.querySelectorAll('.b'); botoes.forEach(function (x) { x.disabled = true; });
+    chamar('/api/ideias/status', { id: id, status: b.dataset.status }).then(function () {
+      ideia.status = b.dataset.status; desenhar();
+    }).catch(function (e) {
+      botoes.forEach(function (x) { x.disabled = false; });
+      alert(e.message || 'Não deu certo. Tente de novo.');
+    });
+  }
+});
+document.getElementById('btnAtualizar').addEventListener('click', carregar);
+
+carregar();
+</script>
+</body>
+</html>

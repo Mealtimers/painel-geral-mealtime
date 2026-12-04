@@ -94,6 +94,10 @@ const CRM_API_URL = process.env.CRM_API_URL || 'https://crm.mealtime.com.br';
 // pagina como "sem conexao" em vez de sumir calado.
 const CRM_ANALYSIS_API_KEY = process.env.CRM_ANALYSIS_API_KEY || process.env.ANALYSIS_API_KEY || '';
 const MEALCONTROL_URL = process.env.MEALCONTROL_URL || 'https://mealcontrol.mealtime.com.br';
+// Hub de marketing: motor do Espiao (ideias de conteudo com molde). A tela "Ideias"
+// do Painel le e decide por aqui; a chave fica so no servidor, nunca vai pro navegador.
+const HUB_URL = (process.env.HUB_URL || 'https://marketing-hub-mealtime-production.up.railway.app').replace(/\/$/, '');
+const HUB_KEY = process.env.HUB_KEY || '';
 // MealControl e Estoque Fábrica sao dois servicos do MESMO projeto no Railway e
 // compartilham a INTERNAL_API_KEY (e assim que a Fabrica le o custo dos pratos
 // de la). O painel ja tem esse valor, entao reaproveita em vez de pedir a mesma
@@ -1100,6 +1104,21 @@ async function fetchDashboard(force = false, userToken = null) {
 //  HELPERS
 // ═══════════════════════════════════════
 
+// Chamada ao Hub de marketing. 20 s de folga: se o Hub estiver adormecido, a primeira
+// chamada do dia acorda o servico antes de responder.
+async function hubEspiao(caminho, { method = 'GET', body = null } = {}) {
+  if (!HUB_KEY) { const e = new Error('Falta gravar a chave do Hub (HUB_KEY) no Painel.'); e.status = 503; throw e; }
+  const r = await fetch(`${HUB_URL}${caminho}`, {
+    method,
+    headers: { 'x-hub-key': HUB_KEY, Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(20000),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.error || `Hub respondeu ${r.status}`); e.status = r.status === 401 ? 502 : r.status; throw e; }
+  return j;
+}
+
 function readBody(req) {
   return new Promise((resolve) => {
     let body = '';
@@ -1328,6 +1347,16 @@ const server = http.createServer(async (req, res) => {
 
   // ── Protected: index.html ──
 
+  if (url === '/ideias' || url === '/ideias.html') {
+    if (!isAuthenticated(req)) { res.writeHead(302, { 'Location': '/login' }); return res.end(); }
+    fs.readFile(path.join(PUBLIC, 'ideias.html'), (err, data) => {
+      if (err) { res.writeHead(404); return res.end('Not found'); }
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(data);
+    });
+    return;
+  }
+
   if (url === '/sac' || url === '/sac.html') {
     if (!isAuthenticated(req)) { res.writeHead(302, { 'Location': '/login' }); return res.end(); }
     fs.readFile(path.join(PUBLIC, 'sac.html'), (err, data) => {
@@ -1436,6 +1465,26 @@ const server = http.createServer(async (req, res) => {
     }
 
     // ── Dashboard data ──
+
+    // ── Ideias do Espiao (motor no Hub de marketing) ──
+    if (url === '/api/ideias' && req.method === 'GET') {
+      const user = requireAdmin(req, res); if (!user) return;
+      try { return jsonRes(res, 200, await hubEspiao('/api/espiao/ideias?limite=40')); }
+      catch (err) { console.error('[Ideias]', err.message); return jsonRes(res, err.status || 502, { error: err.message || 'Hub fora do ar' }); }
+    }
+
+    if (url === '/api/ideias/status' && req.method === 'POST') {
+      const user = requireAdmin(req, res); if (!user) return;
+      try {
+        const body = await readBody(req);
+        const id = parseInt(body.id, 10);
+        const status = String(body.status || '');
+        if (!(id > 0) || !['Nova', 'Aprovada', 'Descartada'].includes(status)) return jsonRes(res, 400, { error: 'Informe a ideia e o estado.' });
+        const r = await hubEspiao(`/api/espiao/ideias/${id}`, { method: 'PUT', body: { status } });
+        console.log(`[Ideias] #${id} -> ${status} — por ${user.usuario}`);
+        return jsonRes(res, 200, r);
+      } catch (err) { console.error('[Ideias] status:', err.message); return jsonRes(res, err.status || 502, { error: err.message || 'Hub fora do ar' }); }
+    }
 
     if (url === '/api/sac-geral') {
       const user = requireAuth(req, res); if (!user) return;
