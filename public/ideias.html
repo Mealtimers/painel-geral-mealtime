@@ -153,6 +153,22 @@
     .b:disabled { opacity: .45; cursor: wait; }
     .pe .esp { flex: 1 1 auto; }
 
+    /* decisão com motivo (05/12/2026) */
+    .decide { margin-top: 12px; padding: 13px 14px; border-radius: var(--r-sm); background: rgba(255,255,255,.03); border: 1px solid var(--border-hover); }
+    .decide .rot { margin-bottom: 9px; color: var(--text-secondary); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .chip { font-family: inherit; font-size: .72rem; font-weight: 600; cursor: pointer; padding: 7px 11px; border-radius: 20px;
+      border: 1px solid var(--border-hover); background: transparent; color: var(--text-secondary); -webkit-tap-highlight-color: transparent; }
+    .chip:hover { color: var(--text-primary); }
+    .chip.on { background: var(--mt-red-soft); border-color: rgba(188,32,38,.5); color: #ff9c9c; }
+    .decide textarea { width: 100%; min-height: 64px; resize: vertical; font-family: inherit; font-size: .78rem; line-height: 1.5;
+      color: var(--text-primary); background: rgba(0,0,0,.25); border: 1px solid var(--border-hover); border-radius: 8px; padding: 9px 10px; }
+    .decide textarea:focus { outline: none; border-color: rgba(255,255,255,.3); }
+    .decide .acoes { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; flex-wrap: wrap; }
+    .decisao { margin-top: 10px; font-size: .72rem; line-height: 1.5; color: var(--text-secondary); overflow-wrap: anywhere; }
+    .decisao b { color: var(--text-primary); }
+    .tag.ajuste { background: rgba(245,185,66,.14); color: var(--amber); }
+
     .vazio, .erro {
       padding: 26px 20px; text-align: center; font-size: .78rem; line-height: 1.6;
       color: var(--text-secondary); border: 1px dashed var(--border); border-radius: var(--r);
@@ -195,6 +211,7 @@ var ABAS = [
   { id: 'Descartada', nome: 'Descartadas', vazio: 'Nenhuma ideia descartada.' }
 ];
 var PARTES = [
+  { re: /^NOSSO MODELO\s*:/i, rot: 'Nosso modelo', tipo: 'texto' },
   { re: /^GANCHO[^:\n]*:/i, rot: 'Gancho', tipo: 'gancho' },
   { re: /^CENAS\s*:/i, rot: 'Cenas', tipo: 'cenas' },
   { re: /^FALA\s*:/i, rot: 'Fala', tipo: 'texto' },
@@ -204,7 +221,17 @@ var PARTES = [
   { re: /^LEGENDA\s*:/i, rot: 'Legenda', tipo: 'texto' },
   { re: /^POR QUE ESTE MOLDE\s*:/i, rot: 'Por que este molde', tipo: 'texto' }
 ];
-var S = { ideias: [], aba: 'Nova', abertas: {}, origAbertas: {} };
+var MOTIVOS = [
+  { id: 'fora do formato', nome: 'Fora do nosso formato' },
+  { id: 'linguagem', nome: 'Linguagem não é a nossa' },
+  { id: 'dificil de gravar', nome: 'Difícil de gravar' },
+  { id: 'assunto', nome: 'Assunto não interessa' },
+  { id: 'ja fizemos', nome: 'Já fizemos' },
+  { id: 'outro', nome: 'Outro' }
+];
+function nomeMotivo(id) { var m = MOTIVOS.filter(function (x) { return x.id === id; })[0]; return m ? m.nome : (id === 'reescrita' ? 'Reescrita a pedido' : id); }
+function abaDe(st) { return st === 'Ajustar' ? 'Nova' : st; }   // ajuste pedido espera em "Para decidir" até a rotina reescrever
+var S = { ideias: [], aba: 'Nova', abertas: {}, origAbertas: {}, painel: {} };
 
 function getToken() { return localStorage.getItem('painel_token') || ''; }
 function sair() {
@@ -273,6 +300,7 @@ function htmlIdeia(i) {
   var h = '<div class="ideia' + (S.abertas[i.id] ? ' aberta' : '') + '" data-id="' + i.id + '">';
   h += '<button class="ideia-cab" type="button" data-acao="abrir"><span class="seta">&#9662;</span>';
   h += '<div class="linha"><span class="tag forca">' + esc(i.formato || 'Reels') + '</span>' + (i.tag ? '<span class="tag">' + esc(i.tag) + '</span>' : '') +
+       (i.status === 'Ajustar' ? '<span class="tag ajuste">ajuste pedido</span>' : '') +
        (i.virou_conteudo ? '<span class="tag">já no pipeline</span>' : '') + '<span class="quando">' + esc(quando(i.criada_em)) + '</span></div>';
   h += '<div class="ideia-titulo">' + esc(i.titulo) + '</div>';
   if (ref) h += '<div class="ideia-ref">' + ref + '</div>';
@@ -315,25 +343,42 @@ function htmlIdeia(i) {
       return '<div class="peca"><span class="rot">' + esc(p.rot) + '</span>' + corpo + '</div>';
     }).join('') + '</div></div>';
   }
+  if (i.motivo || i.nota) {
+    h += '<div class="decisao">' + (i.status === 'Ajustar' ? '<b>Ajuste pedido:</b> ' + esc(i.nota) + '<br>A rotina reescreve esta ideia na próxima madrugada.'
+      : (i.motivo ? '<b>Motivo:</b> ' + esc(nomeMotivo(i.motivo)) + (i.nota ? '. ' : '') : '') + (i.nota && i.status !== 'Ajustar' ? esc(i.nota) : '')) + '</div>';
+  }
   h += '<div class="pe"><button class="b" type="button" data-acao="copiar">Copiar roteiro</button><span class="esp"></span>';
   if (i.status === 'Nova') {
-    h += '<button class="b no" type="button" data-acao="status" data-status="Descartada">Descartar</button>';
+    h += '<button class="b no" type="button" data-acao="painel" data-tipo="descartar">Descartar</button>';
+    h += '<button class="b" type="button" data-acao="painel" data-tipo="ajustar">Aprovar com ajuste</button>';
     h += '<button class="b ok" type="button" data-acao="status" data-status="Aprovada">Aprovar</button>';
   } else {
     h += '<button class="b" type="button" data-acao="status" data-status="Nova">Voltar pra decidir</button>';
   }
-  h += '</div></div></div>';
+  h += '</div>';
+  var pn = S.painel[i.id];
+  if (pn && pn.tipo === 'descartar') {
+    h += '<div class="decide"><span class="rot">Por que não serve? (a rotina aprende com isso)</span><div class="chips">' +
+      MOTIVOS.map(function (m) { return '<button class="chip' + (pn.motivo === m.id ? ' on' : '') + '" type="button" data-acao="motivo" data-motivo="' + esc(m.id) + '">' + esc(m.nome) + '</button>'; }).join('') +
+      '</div><textarea data-campo="nota" placeholder="Quer dizer mais? (opcional)">' + esc(pn.nota || '') + '</textarea>' +
+      '<div class="acoes"><button class="b" type="button" data-acao="fechar">Cancelar</button><button class="b no" type="button" data-acao="confirmar">Descartar</button></div></div>';
+  } else if (pn && pn.tipo === 'ajustar') {
+    h += '<div class="decide"><span class="rot">O que mudar? A rotina reescreve na próxima madrugada</span>' +
+      '<textarea data-campo="nota" placeholder="Ex.: fala mais curta, com a Thaís falando pra câmera">' + esc(pn.nota || '') + '</textarea>' +
+      '<div class="acoes"><button class="b" type="button" data-acao="fechar">Cancelar</button><button class="b ok" type="button" data-acao="confirmar">Pedir ajuste</button></div></div>';
+  }
+  h += '</div></div>';
   return h;
 }
 
 function desenhar() {
   var conta = {}; ABAS.forEach(function (a) { conta[a.id] = 0; });
-  S.ideias.forEach(function (i) { if (conta[i.status] != null) conta[i.status]++; });
+  S.ideias.forEach(function (i) { if (conta[abaDe(i.status)] != null) conta[abaDe(i.status)]++; });
   document.getElementById('abas').innerHTML = ABAS.map(function (a) {
     return '<button class="aba' + (S.aba === a.id ? ' on' : '') + '" type="button" data-aba="' + a.id + '">' + a.nome + '<span>' + conta[a.id] + '</span></button>';
   }).join('');
   var aba = ABAS.filter(function (a) { return a.id === S.aba; })[0];
-  var itens = S.ideias.filter(function (i) { return i.status === S.aba; });
+  var itens = S.ideias.filter(function (i) { return abaDe(i.status) === S.aba; });
   // A mais nova de "Para decidir" já vem aberta: é o que ele veio ler.
   if (S.aba === 'Nova' && itens.length && !Object.keys(S.abertas).length) S.abertas[itens[0].id] = true;
   document.getElementById('lista').innerHTML = itens.length ? itens.map(htmlIdeia).join('') : '<div class="vazio">' + aba.vazio + '</div>';
@@ -378,10 +423,27 @@ document.getElementById('lista').addEventListener('click', function (ev) {
     b.closest('.orig').classList.toggle('aberta'); return;
   }
   if (b.dataset.acao === 'copiar') { copiar(ideia.titulo + '\n\n' + ideia.roteiro, b); return; }
-  if (b.dataset.acao === 'status') {
-    var botoes = card.querySelectorAll('.b'); botoes.forEach(function (x) { x.disabled = true; });
-    chamar('/api/ideias/status', { id: id, status: b.dataset.status }).then(function () {
-      ideia.status = b.dataset.status; desenhar();
+  var ta = card.querySelector('textarea[data-campo="nota"]');
+  if (ta && S.painel[id]) S.painel[id].nota = ta.value;
+  if (b.dataset.acao === 'painel') { S.painel[id] = { tipo: b.dataset.tipo, motivo: '', nota: '' }; desenhar(); var t = document.querySelector('.ideia[data-id="' + id + '"] textarea'); if (t && b.dataset.tipo === 'ajustar') t.focus(); return; }
+  if (b.dataset.acao === 'fechar') { delete S.painel[id]; desenhar(); return; }
+  if (b.dataset.acao === 'motivo') { S.painel[id].motivo = b.dataset.motivo; desenhar(); return; }
+  if (b.dataset.acao === 'status' || b.dataset.acao === 'confirmar') {
+    var corpo = { id: id, status: b.dataset.status };
+    if (b.dataset.acao === 'confirmar') {
+      var pn = S.painel[id], nota = (pn.nota || '').trim();
+      if (pn.tipo === 'descartar') {
+        if (!pn.motivo) { alert('Escolha um motivo (pode ser "Outro").'); return; }
+        corpo = { id: id, status: 'Descartada', motivo: pn.motivo, nota: nota };
+      } else {
+        if (!nota) { alert('Escreva o que mudar.'); return; }
+        corpo = { id: id, status: 'Ajustar', nota: nota };
+      }
+    }
+    var botoes = card.querySelectorAll('.b,.chip'); botoes.forEach(function (x) { x.disabled = true; });
+    chamar('/api/ideias/status', corpo).then(function () {
+      ideia.status = corpo.status; ideia.motivo = corpo.motivo || ''; ideia.nota = corpo.status === 'Nova' ? '' : (corpo.nota || '');
+      delete S.painel[id]; desenhar();
     }).catch(function (e) {
       botoes.forEach(function (x) { x.disabled = false; });
       alert(e.message || 'Não deu certo. Tente de novo.');

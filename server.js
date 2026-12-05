@@ -1479,9 +1479,11 @@ const server = http.createServer(async (req, res) => {
         const body = await readBody(req);
         const id = parseInt(body.id, 10);
         const status = String(body.status || '');
-        if (!(id > 0) || !['Nova', 'Aprovada', 'Descartada'].includes(status)) return jsonRes(res, 400, { error: 'Informe a ideia e o estado.' });
-        const r = await hubEspiao(`/api/espiao/ideias/${id}`, { method: 'PUT', body: { status } });
-        console.log(`[Ideias] #${id} -> ${status} — por ${user.usuario}`);
+        if (!(id > 0) || !['Nova', 'Aprovada', 'Descartada', 'Ajustar'].includes(status)) return jsonRes(res, 400, { error: 'Informe a ideia e o estado.' });
+        // motivo do descarte e nota do ajuste (05/12/2026): a rotina do Espião lê antes de escrever as próximas
+        const motivo = String(body.motivo || '').slice(0, 40), nota = String(body.nota || '').slice(0, 1000);
+        const r = await hubEspiao(`/api/espiao/ideias/${id}`, { method: 'PUT', body: { status, motivo, nota } });
+        console.log(`[Ideias] #${id} -> ${status}${motivo ? ' (' + motivo + ')' : ''} — por ${user.usuario}`);
         return jsonRes(res, 200, r);
       } catch (err) { console.error('[Ideias] status:', err.message); return jsonRes(res, err.status || 502, { error: err.message || 'Hub fora do ar' }); }
     }
