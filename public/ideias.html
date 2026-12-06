@@ -307,14 +307,14 @@ function htmlAnuncios() {
   if (S.anErro) return '<div class="erro">' + esc(S.anErro) + '</div>';
   if (!S.an) return '<div class="vazio">Lendo a Biblioteca de Anúncios…</div>';
   var rel = S.an.relatorio || {}, lei = S.an.leitura || {}, h = '';
-  h += '<div class="an-aviso">Toda segunda às 6h o Espião olha quem anuncia no nosso nicho e em outros nichos que vendem do jeito que a gente vende. ' +
+  h += '<div class="an-aviso">Toda segunda o Espião olha quem anuncia no nosso nicho e em outros nichos que vendem do jeito que a gente vende, e lê os anúncios que mais rodaram. ' +
        '<b>A Biblioteca não mostra gasto nem venda de ninguém.</b> O sinal é o tempo que o anúncio fica no ar e quantas versões ele tem: ninguém paga meses por anúncio que não vende.</div>';
   var est = lei.estruturas || [];
   if (est.length) {
     h += '<div class="an-sec"><span class="rot">O que dá pra reaproveitar</span>' + (S.an.leitura_em ? '<span class="quando">lido ' + esc(quando(S.an.leitura_em)) + '</span>' : '') + '</div>';
     h += '<div class="lista">' + est.map(function (e) {
       var ex = (e.exemplos || []).map(function (x) { return linkBiblioteca(x.link) ? htmlLink(x.link, x.nome) : '<span class="lk mudo">' + esc(x.nome) + '</span>'; }).join('');
-      return '<div class="est"><div class="est-t">' + esc(e.titulo) + '</div><div class="est-c">' + esc(e.como) + '</div>' +
+      return '<div class="est"><div class="est-t">' + esc(e.titulo) + (e.novo ? ' <span class="tag forca">nova</span>' : '') + '</div><div class="est-c">' + esc(e.como) + '</div>' +
         (e.pra_nos ? '<div class="est-c"><b style="color:var(--text-primary)">Pra nós:</b> ' + esc(e.pra_nos) + '</div>' : '') +
         (ex ? '<div class="est-ex">' + ex + '</div>' : '') + '</div>';
     }).join('') + '</div>';
