@@ -1473,6 +1473,13 @@ const server = http.createServer(async (req, res) => {
       catch (err) { console.error('[Ideias]', err.message); return jsonRes(res, err.status || 502, { error: err.message || 'Hub fora do ar' }); }
     }
 
+    // Aba "Anúncios" (06/12/2026): ranking semanal da Biblioteca de Anúncios + leitura dos criativos
+    if (url === '/api/ideias/anuncios' && req.method === 'GET') {
+      const user = requireAdmin(req, res); if (!user) return;
+      try { return jsonRes(res, 200, await hubEspiao('/api/espiao/anuncios')); }
+      catch (err) { console.error('[Ideias] anuncios:', err.message); return jsonRes(res, err.status || 502, { error: err.message || 'Hub fora do ar' }); }
+    }
+
     if (url === '/api/ideias/status' && req.method === 'POST') {
       const user = requireAdmin(req, res); if (!user) return;
       try {

@@ -175,6 +175,36 @@
     }
     .erro { color: #ffb3b3; border-color: rgba(188,32,38,.3); }
 
+    /* Aba Anúncios (06/12/2026) */
+    .an-aviso { font-size: .74rem; line-height: 1.6; color: var(--text-secondary); padding: 12px 14px; border-radius: var(--r-sm);
+      border: 1px solid var(--border); background: rgba(255,255,255,.02); margin-bottom: 18px; }
+    .an-aviso b { color: var(--text-primary); }
+    .an-sec { margin: 22px 0 10px; display: flex; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; }
+    .an-aviso + .an-sec { margin-top: 4px; }
+    .an-sec .quando { flex-basis: auto !important; }
+    .an-sec .rot { margin: 0; }
+    .an-sec .quando { margin-left: auto; }
+    .est { padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--r); background: rgba(255,255,255,.025); }
+    .est-t { font-size: .9rem; font-weight: 800; line-height: 1.4; }
+    .est-c { font-size: .78rem; line-height: 1.6; color: var(--text-secondary); margin-top: 6px; overflow-wrap: anywhere; }
+    .est-ex { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .lk { font-size: .7rem; font-weight: 600; color: var(--text-primary); text-decoration: none; padding: 5px 10px; border-radius: 20px;
+      border: 1px solid var(--border-hover); white-space: nowrap; }
+    .lk:hover { border-color: var(--mt-red); }
+    .lk.mudo { color: var(--text-secondary); border-style: dashed; }
+    .rk { display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; padding: 12px 2px; border-top: 1px solid var(--border); align-items: center; }
+    .rk:first-child { border-top: none; }
+    .rk-p { font-size: .82rem; font-weight: 800; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+    .rk-t { grid-column: 1 / 2; font-size: .74rem; line-height: 1.5; color: var(--text-secondary); overflow-wrap: anywhere; }
+    .rk-n { grid-row: 1 / 3; grid-column: 2; text-align: right; }
+    .rk-d { font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .rk-d small { font-size: .6rem; font-weight: 600; color: var(--text-tertiary); margin-left: 3px; }
+    .rk-v { font-size: .64rem; color: var(--text-tertiary); margin-top: 2px; }
+    .rk-l { grid-column: 1 / 3; }
+    .tag.vence { background: rgba(92,184,92,.14); color: #7ee08a; }
+    .ang { font-size: .78rem; line-height: 1.6; color: var(--text-primary); padding: 8px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+    .ang:first-child { border-top: none; }
+
     @media (max-width: 560px) {
       .wrap { padding: 20px 14px 50px; }
       .titulo { font-size: 1.25rem; }
@@ -208,7 +238,8 @@
 var ABAS = [
   { id: 'Nova', nome: 'Para decidir', vazio: 'Nada pra decidir agora. A próxima rodada do Espião é às 5h30.' },
   { id: 'Aprovada', nome: 'Aprovadas', vazio: 'Nenhuma ideia aprovada ainda.' },
-  { id: 'Descartada', nome: 'Descartadas', vazio: 'Nenhuma ideia descartada.' }
+  { id: 'Descartada', nome: 'Descartadas', vazio: 'Nenhuma ideia descartada.' },
+  { id: 'Anuncios', nome: 'Anúncios', vazio: '' }
 ];
 var PARTES = [
   { re: /^NOSSO MODELO\s*:/i, rot: 'Nosso modelo', tipo: 'texto' },
@@ -231,7 +262,7 @@ var MOTIVOS = [
 ];
 function nomeMotivo(id) { var m = MOTIVOS.filter(function (x) { return x.id === id; })[0]; return m ? m.nome : (id === 'reescrita' ? 'Reescrita a pedido' : id); }
 function abaDe(st) { return st === 'Ajustar' ? 'Nova' : st; }   // ajuste pedido espera em "Para decidir" até a rotina reescrever
-var S = { ideias: [], aba: 'Nova', abertas: {}, origAbertas: {}, painel: {} };
+var S = { ideias: [], aba: 'Nova', abertas: {}, origAbertas: {}, painel: {}, an: null, anErro: '' };
 
 function getToken() { return localStorage.getItem('painel_token') || ''; }
 function sair() {
@@ -264,6 +295,58 @@ function quando(iso) {
   return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' });
 }
 function linkSeguro(u) { return /^https:\/\/(www\.)?instagram\.com\//i.test(String(u || '')) ? String(u) : ''; }
+function linkBiblioteca(u) { return /^https:\/\/www\.facebook\.com\/ads\/library\/\?/i.test(String(u || '')) ? String(u) : ''; }
+
+// ── Aba Anúncios (06/12/2026): Biblioteca de Anúncios da Meta ──
+var GRUPOS = { nicho: 'Nosso nicho', recorrencia: 'Assinatura', rotina: 'Dia a dia', comida: 'Comida' };
+function htmlLink(u, rotulo) {
+  var l = linkBiblioteca(u); if (!l) return '';
+  return '<a class="lk" href="' + esc(l) + '" target="_blank" rel="noopener noreferrer">' + esc(rotulo || 'Ver na Biblioteca') + ' &#8599;</a>';
+}
+function htmlAnuncios() {
+  if (S.anErro) return '<div class="erro">' + esc(S.anErro) + '</div>';
+  if (!S.an) return '<div class="vazio">Lendo a Biblioteca de Anúncios…</div>';
+  var rel = S.an.relatorio || {}, lei = S.an.leitura || {}, h = '';
+  h += '<div class="an-aviso">Toda segunda às 6h o Espião olha quem anuncia no nosso nicho e em outros nichos que vendem do jeito que a gente vende. ' +
+       '<b>A Biblioteca não mostra gasto nem venda de ninguém.</b> O sinal é o tempo que o anúncio fica no ar e quantas versões ele tem: ninguém paga meses por anúncio que não vende.</div>';
+  var est = lei.estruturas || [];
+  if (est.length) {
+    h += '<div class="an-sec"><span class="rot">O que dá pra reaproveitar</span>' + (S.an.leitura_em ? '<span class="quando">lido ' + esc(quando(S.an.leitura_em)) + '</span>' : '') + '</div>';
+    h += '<div class="lista">' + est.map(function (e) {
+      var ex = (e.exemplos || []).map(function (x) { return linkBiblioteca(x.link) ? htmlLink(x.link, x.nome) : '<span class="lk mudo">' + esc(x.nome) + '</span>'; }).join('');
+      return '<div class="est"><div class="est-t">' + esc(e.titulo) + '</div><div class="est-c">' + esc(e.como) + '</div>' +
+        (e.pra_nos ? '<div class="est-c"><b style="color:var(--text-primary)">Pra nós:</b> ' + esc(e.pra_nos) + '</div>' : '') +
+        (ex ? '<div class="est-ex">' + ex + '</div>' : '') + '</div>';
+    }).join('') + '</div>';
+  }
+  var rk = rel.ranking || [];
+  h += '<div class="an-sec"><span class="rot">Há mais tempo no ar</span>' + (rel.data ? '<span class="quando">rodada de ' + esc(rel.data.split('-').reverse().slice(0, 2).join('/')) + '</span>' : '') + '</div>';
+  h += rk.length ? '<div class="est" style="padding:4px 16px">' + rk.map(function (r) {
+    var forte = /vencedor/i.test(r.sinal || '');
+    return '<div class="rk"><div class="rk-p">' + esc(r.pagina) + ' <span class="tag">' + esc(GRUPOS[r.grupo] || r.grupo || '') + '</span>' +
+      (forte ? '<span class="tag vence">vencedor provável</span>' : '') + '</div>' +
+      '<div class="rk-n"><div class="rk-d">' + esc(r.dias_no_ar) + '<small>dias no ar</small></div><div class="rk-v">' +
+      esc(r.variacoes || 1) + (Number(r.variacoes) === 1 ? ' versão' : ' versões') + '</div></div>' +
+      '<div class="rk-t">' + esc(String(r.titulo || '').replace(/\{\{[^}]*\}\}\s*/g, '').replace(/^[\s|]+|[\s|]+$/g, '')) + '</div>' +
+      '<div class="rk-l">' + htmlLink(r.link_pagina || r.link, r.link_pagina ? 'Ver os anúncios da página' : 'Ver o anúncio') + '</div></div>';
+  }).join('') + '</div>' : '<div class="vazio">A rotina ainda não rodou. A próxima é segunda às 6h.</div>';
+  var teste = (rel.em_teste || []).filter(function (t) { return t.novos_7d >= 5; });
+  if (teste.length) {
+    h += '<div class="an-sec"><span class="rot">Testando muita coisa nesta semana</span></div><div class="fitas">' +
+      teste.map(function (t) { return '<span class="fita">' + esc(t.pagina) + ' · ' + esc(t.novos_7d) + ' novos</span>'; }).join('') + '</div>';
+  }
+  var ang = rel.angulos || [];
+  if (ang.length) {
+    h += '<div class="an-sec"><span class="rot">O que mais se repete nos títulos</span></div><div class="est" style="padding:4px 16px">' +
+      ang.map(function (a) { return '<div class="ang">' + esc(a) + '</div>'; }).join('') + '</div>';
+  }
+  return h;
+}
+function carregarAnuncios() {
+  S.anErro = '';
+  return chamar('/api/ideias/anuncios').then(function (d) { S.an = d; }).catch(function (e) { S.anErro = e.message || 'Não consegui ler os anúncios agora.'; })
+    .then(function () { if (S.aba === 'Anuncios') desenhar(); });
+}
 
 // O roteiro chega como texto com rótulos (GANCHO, CENAS, FALA...). Se vier fora
 // desse formato, aparece inteiro num bloco só: nada some.
@@ -375,8 +458,10 @@ function desenhar() {
   var conta = {}; ABAS.forEach(function (a) { conta[a.id] = 0; });
   S.ideias.forEach(function (i) { if (conta[abaDe(i.status)] != null) conta[abaDe(i.status)]++; });
   document.getElementById('abas').innerHTML = ABAS.map(function (a) {
-    return '<button class="aba' + (S.aba === a.id ? ' on' : '') + '" type="button" data-aba="' + a.id + '">' + a.nome + '<span>' + conta[a.id] + '</span></button>';
+    var n = a.id === 'Anuncios' ? '' : '<span>' + conta[a.id] + '</span>';
+    return '<button class="aba' + (S.aba === a.id ? ' on' : '') + '" type="button" data-aba="' + a.id + '">' + a.nome + n + '</button>';
   }).join('');
+  if (S.aba === 'Anuncios') { document.getElementById('lista').innerHTML = htmlAnuncios(); return; }
   var aba = ABAS.filter(function (a) { return a.id === S.aba; })[0];
   var itens = S.ideias.filter(function (i) { return abaDe(i.status) === S.aba; });
   // A mais nova de "Para decidir" já vem aberta: é o que ele veio ler.
@@ -409,9 +494,10 @@ function copiar(texto, botao) {
 document.getElementById('abas').addEventListener('click', function (ev) {
   var b = ev.target.closest('[data-aba]'); if (!b) return;
   S.aba = b.dataset.aba; desenhar();
+  if (S.aba === 'Anuncios' && !S.an) carregarAnuncios();
 });
 document.getElementById('lista').addEventListener('click', function (ev) {
-  var b = ev.target.closest('[data-acao]'); if (!b) return;
+  var b = ev.target.closest('[data-acao]'); if (!b || !b.closest('.ideia')) return;
   var card = b.closest('.ideia'), id = Number(card.dataset.id);
   var ideia = S.ideias.filter(function (i) { return i.id === id; })[0]; if (!ideia) return;
   if (b.dataset.acao === 'abrir') {
@@ -450,7 +536,7 @@ document.getElementById('lista').addEventListener('click', function (ev) {
     });
   }
 });
-document.getElementById('btnAtualizar').addEventListener('click', carregar);
+document.getElementById('btnAtualizar').addEventListener('click', function () { carregar(); if (S.aba === 'Anuncios') carregarAnuncios(); });
 
 carregar();
 </script>
