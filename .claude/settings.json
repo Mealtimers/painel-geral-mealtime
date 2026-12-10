@@ -1,0 +1,24 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME/Documents/Segundo Cérebro/00 Sistema/hooks/cerebro-inject.sh\""
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME/Documents/Segundo Cérebro/00 Sistema/hooks/cerebro-check.sh\""
+          }
+        ]
+      }
+    ]
+  }
+}

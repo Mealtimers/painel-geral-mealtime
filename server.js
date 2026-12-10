@@ -766,12 +766,22 @@ async function fetchSacGeral(force = false, userToken = null, chaveUsuario = 'an
   // atendimento.
   const passouPorDecisao = (i) => i.num !== null && i.num !== undefined && i.num !== '';
   const resolvido = porEstado('resolvido').filter(passouPorDecisao);
+
+  /* Melhoria que a triagem descartou sozinha. Antes ela não aparecia em canto
+     nenhum: saía dos ativos porque o sistema já tinha fechado, e o histórico
+     acima exige número de proposta, que o descarte não tem. Resultado: a
+     equipe sugeria e ele nunca ficava sabendo. Agora vem numa seção própria,
+     com o motivo da IA, pra ele concordar ou mandar fazer assim mesmo.
+     A fonte é que marca `estado: "descartado"` — sistema que ainda não marca
+     segue como antes, sem despejar fila velha aqui. */
+  const descartado = porEstado('descartado');
   const data = {
     ok: true,
     geradoEm: new Date().toISOString(),
     sistemas: fontes.map(({ id, nome, cor, ok, erro, itens: it }) => ({
       id, nome, cor, ok, erro,
       aguardandoOk: it.filter((i) => i.estado === 'aguardando_ok').length,
+      descartado: it.filter((i) => i.estado === 'descartado').length,
       // Quanto cada app tem na aba Ativos: é o número que o filtro por app usa.
       ativos: it.filter((i) => i.estado !== 'resolvido').length,
       resolvidos: it.filter((i) => i.estado === 'resolvido').length,
@@ -781,12 +791,14 @@ async function fetchSacGeral(force = false, userToken = null, chaveUsuario = 'an
       aguardandoOk: porEstado('aguardando_ok').length,
       aprovado: porEstado('aprovado').length,
       aberto: porEstado('aberto').length,
+      descartado: descartado.length,
       resolvido: resolvido.length,
       foraDoAr: fontes.filter((f) => !f.ok).length,
     },
     aguardandoOk: porEstado('aguardando_ok'),
     aprovado: porEstado('aprovado'),
     aberto: porEstado('aberto'),
+    descartado,
     resolvido,
   };
   if (sacCache.size >= SAC_CACHE_MAX) sacCache.clear();
