@@ -746,8 +746,11 @@ function nomeDoApp(id) {
 function repinta() { pintaFontes(); pintaListas(); }
 
 document.addEventListener('click', function (e) {
+  /* Só o cabeçalho abre e fecha a linha. Antes qualquer clique dentro dela
+     alternava, então clicar no campo de observação pra escrever fechava o card
+     na cara dele (09/12). Corpo é pra ler, selecionar texto e digitar. */
   var linha = e.target.closest ? e.target.closest('[data-linha]') : null;
-  if (linha && !e.target.closest('a') && !e.target.closest('button')) {
+  if (linha && e.target.closest('.linha-cab')) {
     var aberto = linha.classList.toggle('aberto');
     var lid = linha.getAttribute('data-id');
     if (aberto) abertos[lid] = true; else delete abertos[lid];
@@ -797,8 +800,11 @@ function carregar(fresh) {
 
 document.getElementById('btnAtualizar').addEventListener('click', function () { carregar(true); });
 carregar();
-setInterval(function () { carregar(); }, 2 * 60 * 1000);
-document.addEventListener('visibilitychange', function () { if (!document.hidden) carregar(); });
+/* A atualização sozinha redesenha as listas e apagaria o que ele está
+   escrevendo. Com um campo de observação aberto, espera ele terminar. */
+function escrevendo() { return !!document.querySelector('.item.abrindo'); }
+setInterval(function () { if (!escrevendo()) carregar(); }, 2 * 60 * 1000);
+document.addEventListener('visibilitychange', function () { if (!document.hidden && !escrevendo()) carregar(); });
 </script>
 
 </body>
