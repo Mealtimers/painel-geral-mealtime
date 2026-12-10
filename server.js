@@ -847,7 +847,11 @@ const DESTINOS_SAC = {
     url: () => `${ESTOQUE_FABRICA_URL.replace(/\/$/, '')}/api/integration/sac-decidir`,
     headers: () => (ESTOQUE_FABRICA_API_KEY ? { 'X-Internal-Api-Key': ESTOQUE_FABRICA_API_KEY } : null),
     faltaChave: 'ESTOQUE_FABRICA_API_KEY',
-    corpo: (itens, aprovar, instrucao, por) => ({ ids: itens.map((i) => String(i.id)), aprovar, instrucao, por }),
+    // `resposta` é o recado da gestão pra quem relatou; com ele a Fábrica
+    // fecha o relato já respondido (ex.: ficha aprovada e aplicada).
+    corpo: (itens, aprovar, instrucao, por, resposta) => ({
+      ids: itens.map((i) => String(i.id)), aprovar, instrucao, por, ...(resposta ? { resposta } : {}),
+    }),
   },
   mealcontrol: {
     url: () => `${MEALCONTROL_URL.replace(/\/$/, '')}/api/internal/sac-decidir`,
@@ -857,7 +861,7 @@ const DESTINOS_SAC = {
   },
 };
 
-async function decidirSac({ itens = [], aprovar = true, instrucao = '', por = 'dono', userToken = null } = {}) {
+async function decidirSac({ itens = [], aprovar = true, instrucao = '', por = 'dono', userToken = null, resposta = '' } = {}) {
   // Agrupa por sistema: cada um recebe uma chamada só.
   const porSistema = {};
   const recusados = [];
@@ -871,7 +875,7 @@ async function decidirSac({ itens = [], aprovar = true, instrucao = '', por = 'd
     const d = DESTINOS_SAC[sis];
     const headers = d.headers(userToken);
     if (!headers) return { sistema: sis, ok: false, erro: `${d.faltaChave} não configurada no painel` };
-    const body = d.corpo(lista, aprovar, instrucao, por);
+    const body = d.corpo(lista, aprovar, instrucao, por, resposta);
     if (!body) return { sistema: sis, ok: false, erro: d.semNumero || 'nada pra decidir' };
     try {
       const r = await fetch(d.url(userToken), {
@@ -1528,6 +1532,7 @@ const server = http.createServer(async (req, res) => {
           itens,
           aprovar: body.aprovar !== false,
           instrucao: String(body.instrucao || '').slice(0, 2000),
+          resposta: String(body.resposta || '').slice(0, 3000),
           por: user.nome || user.usuario || 'dono',
           userToken: String(req.headers['authorization'] || '').replace(/^Bearer\s+/i, '') || null,
         });
