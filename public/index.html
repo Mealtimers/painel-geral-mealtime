@@ -1274,7 +1274,10 @@
       title: 'Lojas',
       apps: [
         { id:'tv', title:'TV das Lojas', desc:'Vídeos e programação das TVs', icon:'📺', ic:'i-tv',
-          url:'https://tv.mealtime.com.br/', sso:true }
+          url:'https://tv.mealtime.com.br/', sso:true },
+        // Conferência por câmera (11/12/2026): app próprio, fora do menu do CRM. Só admin.
+        { id:'cameras', title:'Câmeras', desc:'Momentos pra conferir no SIMPlay', icon:'🎥', ic:'i-tv',
+          url:'https://crm.mealtime.com.br/cameras', sso:true, soAdmin:true }
       ]
     },
     {
@@ -1334,6 +1337,7 @@
           item.dataset.url = a.url || '';
           item.dataset.sso = a.sso ? '1' : '0';
           item.dataset.mesmaAba = a.mesmaAba ? '1' : '0';
+          if(a.soAdmin){ item.dataset.soAdmin = '1'; item.style.display = 'none'; }
           item.addEventListener('click', function(e){
             e.preventDefault();
             var u = this.dataset.url;
@@ -1816,6 +1820,9 @@
     authFetch('/api/auth/me').then(function(d){
       if(d.ok && d.user){
         currentUser = d.user;
+        if(String(d.user.perfil||'').toLowerCase()==='admin'){
+          document.querySelectorAll('[data-so-admin="1"]').forEach(function(el){ el.style.display=''; });
+        }
         var initials = (d.user.nome||d.user.usuario).substring(0,2).toUpperCase();
         document.getElementById('sidebarAvatar').textContent = initials;
         document.getElementById('sidebarUserName').textContent = d.user.nome || d.user.usuario;
